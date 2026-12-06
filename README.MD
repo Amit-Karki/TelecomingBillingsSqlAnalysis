@@ -70,7 +70,7 @@ What is the share of Low, Mid, and High Value subscribers in the total subscribe
 
 **Visualization:**
 
-![Subscriber Type Analysis](image-7.png)
+![Subscriber Type Analysis](https://github.com/user-attachments/assets/573c2afb-286c-43da-8b96-ad6acdd62002)
 
 **Query Result:**
 
@@ -98,7 +98,7 @@ How are the bills divided by payment status, and what is the share and monetary 
 
 **Visualization:**
 
-![Payment Status Analysis](https://github.com/user-attachments/assets/3949be48-68ec-4073-b970-1ade0a8d959c)
+![Payment Status Analysis](https://github.com/user-attachments/assets/f72d6abc-b35b-47ef-aeec-4bb9f862fffc)
 
 **Query Result:**
 
@@ -130,7 +130,7 @@ Do bills with extra charges (Low, Mid, and High) have a higher bad payment perce
 
 **Visualization:**
 
-![Extra Charges vs Bad Payments](https://github.com/user-attachments/assets/f1127522-af7e-481c-b68f-45cfd8acadac)
+![Extra Charges vs Bad Payments](https://github.com/user-attachments/assets/c44c7406-0613-4a93-a1e0-a7466856a2a8)
 
 **Query Result:**
 
@@ -160,7 +160,7 @@ Does a good or bad payment in the previous month affect the bad payment rate of 
 
 **Visualization:**
 
-![Previous Month Payment Analysis](https://github.com/user-attachments/assets/5621d4de-0892-4fc6-9b92-4448e96839c0)
+![Previous Month Payment Analysis](https://github.com/user-attachments/assets/7c68964e-36b7-43bd-a625-b3417fbcab3f)
 
 **Query Result:**
 
@@ -196,7 +196,7 @@ Do subscribers with at least one bad payment during the data period have a highe
 
 **Visualization:**
 
-![Bad Payment vs Churn](https://github.com/user-attachments/assets/d9647dc6-db0b-4032-8d72-9b46a73c5e8f)
+![Bad Payment vs Churn](https://github.com/user-attachments/assets/e4a6ab72-1406-4af3-ac91-a13e918ebaa9)
 
 **Query Result:**
 
@@ -230,7 +230,7 @@ Do subscribers with at least one escalated support ticket have a higher churn ra
 
 **Visualization:**
 
-![Escalated Tickets vs Churn](https://github.com/user-attachments/assets/2fb27e78-3033-4788-b169-1a8860c97563)
+![Escalated Tickets vs Churn](https://github.com/user-attachments/assets/31eb3a7a-3fd7-400e-900c-7cca4b18a9b4)
 
 **Query Result:**
 
@@ -264,7 +264,7 @@ Does the subscription plan type affect the percentage of heavy data users?
 
 **Visualization:**
 
-![Heavy Users by Plan Type](https://github.com/user-attachments/assets/24e08cd5-183a-486b-a581-873e5c387c7b)
+![Heavy Users by Plan Type](https://github.com/user-attachments/assets/3c1c4b09-cbff-466b-8019-ec8bfc242f67)
 
 **Query Result:**
 
@@ -297,7 +297,7 @@ The company can also review data usage patterns in Basic and Prepaid plans befor
 | Subscriber Type | 50% Low Value, 40.20% High Value, 9.79% Mid Value | Focus on increasing revenue from Low Value customers |
 | Payment Status | 14.15% bad payments; approximately $11M in Failed and Unpaid bills | Focus on recovering unpaid and failed bills |
 | Extra Charges | Around 14% bad payment rate across all categories | Use payment history instead of extra charges to identify payment risks |
-| Previous Month Payment | 17.82% vs. 13.55% bad payment rate | Follow up with customers who previously paid badly |
+| Previous Month Payment | 17.82% vs. 13.55% | Follow up with customers who previously paid badly |
 | Bad Payment vs. Churn | 24.52% vs. 20.08% churn rate | Investigate the relationship between payment problems and churn |
 | Escalated Tickets vs. Churn | 42.57% vs. 25.69% churn rate | Give priority to customers with escalated support issues |
 | Heavy Users by Plan | Business 37.62%, Premium 30.92% | Target Standard heavy users for potential plan upgrades |
