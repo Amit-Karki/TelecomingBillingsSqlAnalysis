@@ -1,194 +1,333 @@
-# **Telecom Billing & Churn Analysis**
+# Telecom Billing, Revenue Risk & Churn Analysis
 
-Which telecom customers pay their bills badly or leave the company, and what can the company do about it?
+**What can a telecom company learn from its billing data about customer payments, revenue risks, and customer churn?**
 
-## **Introduction**
+## Introduction
 
-The dataset used for this analysis is from Kaggle [ Source data ](https://www.kaggle.com/datasets/sergionefedov/telecom-500k-subscribers-with-usage-logs) . The data was cleaned, transformed and loaded into a PostgreSQL database, where all the analysis was done with help of SQL (DBeaver). It covers about 500,000 subscribers from 2025-07 to 2026-05. For uploading globally I used VSCode where I wrote further README files.
+For this project, I worked with a telecom dataset from Kaggle containing around 500,000 subscribers and their monthly billing and usage records from July 2025 to May 2026.
 
-**Tools:** PostgreSQL, DBeaver, Excel(charts),VSCode
-**SQL skills used:** CTEs, window functions (`LAG`), `FILTER`, `BOOL_OR`, `PERCENTILE_CONT`, multi-table joins, customer-level aggregation
+The main purpose was to understand customer payment behaviour, identify potential revenue risks, and investigate which factors are associated with customer churn.
 
-## **Key Findings**
+I cleaned and prepared the data before loading it into PostgreSQL. I then used SQL to perform the analysis and Power BI to create visualizations for presenting the findings.
 
-- 14.15% of the bills are paid badly. Unpaid and failed bills accounts which are at risk only  4.8% of total  bills, but they are worth about $11 M.
-- Extra charges like overage and romaing  doesnot causes bad payments. The bad payment rate is about 14% in each charge ranges.
-- A bad payment in last month increases  the chance of another bad payment which  17.82% bad payment  vs 13.55% in case of previous month is good payment
-- Customers with an escalated support ticket churn the most: which is almost 43% compared to  25.69% for no support tickets.
-- Heavy data users are mostly avilable on  the expensive plans like   Business with  37.62% and Premium with  30.91%, while Basic and Prepaid have almost zero heavy users
+**Dataset:** [Telecom 500K Subscribers with Usage Logs – Kaggle](https://www.kaggle.com/datasets/sergionefedov/telecom-500k-subscribers-with-usage-logs)
 
-## **Tables**
+**Tools Used:** PostgreSQL, DBeaver, Microsoft Excel, Power BI, VS Code
 
-| [billing.csv](https://drive.google.com/file/d/1mIDRmPqZLYjvcyuS32BkQTObJpbSpIEC/view?usp=sharing) | Monthly bills, charges, payment status |
-| [support_tickets.csv](https://drive.google.com/file/d/13RbDkz5y6JJMJ9jp1EAMttax6gzQJ9Gh/view?usp=sharing) | Support tickets, issue type, escalated or not |
-| [subscriber.csv](https://drive.google.com/file/d/1jagUZgF9_okRTMf5x6pZ3o7edse2I_yH/view?usp=sharing) | Subscriber profile, plan type, monthly charge |
-| [churn_labels.csv](https://drive.google.com/file/d/1dcsV8-PYyK8QGFrfg1O6qMN1Eop8EUfJ/view?usp=drive_link) | Whether a subscriber churned, date and reason |
-| [usage_logs.csv](https://drive.google.com/file/d/1xy2O7oEPRRCyTnBTJYfqwYEdgnSmwlva/view?usp=sharing) | Monthly data, voice, SMS and roaming usage |
+**SQL Skills Used:** CTEs, Window Functions (`LAG`), `FILTER`, `BOOL_OR`, `PERCENTILE_CONT`, Multi-table Joins, Customer-level Aggregation.
 
-`subscriber_id` is the primary key of the subscribers table and links all the other tables. `billing` and `usage_logs` are also linked by the composite key  of `subscriber_id` + `year_month`.
+---
 
-## **Key Definitions**
+## Key Findings
 
-**Good Payment:** a bill that is paid on time.
+- Around 14.15% of the bills were not paid on time. Failed and unpaid bills alone represent approximately 4.8% of total bills but account for around $11 million in monetary value.
+- Extra charges from data overage and international roaming do not show a clear relationship with bad payments. The bad payment rate remains around 14% across different charge categories.
+- Customers who had a bad payment in the previous month were more likely to have another bad payment (17.82%) compared to those who previously paid on time (13.55%).
+- Customers with escalated support tickets had the highest churn rate, around 42.57%, compared to 25.69% among customers without escalated tickets.
+- Heavy data users are mostly concentrated in expensive plans, particularly Business (37.62%) and Premium (30.92%).
 
-**Bad Payment:** a bill that is not paid on time. It includes failed, unpaid and paid late bills.
+---
 
-**Escalated Ticket:**  A user with suport ticket reports the problem but the lower level employee cannot solve it and the issue is passed to the higher level employee.
+## Database Tables
 
-**Extra Charge:**  Sum of `data_overage_usd,intl_roaming_usd`. Extra charges are divided into Low, Mid and High by the 33rd and 66th percentile of the non-zero charges.
+The analysis uses five tables:
 
-**Heavy User:** a subscriber whose average monthly data usage is at least 2 times the average of all subscribers for that specific category service.
+| Table | Description |
+|---|---|
+| [billing.csv](https://drive.google.com/file/d/1mIDRmPqZLYjvcyuS32BkQTObJpbSpIEC/view?usp=sharing) | Monthly bills, charges, and payment status |
+| [support_tickets.csv](https://drive.google.com/file/d/13RbDkz5y6JJMJ9jp1EAMttax6gzQJ9Gh/view?usp=sharing) | Support tickets, issue types, and escalation status |
+| [subscriber.csv](https://drive.google.com/file/d/1jagUZgF9_okRTMf5x6pZ3o7edse2I_yH/view?usp=sharing) | Subscriber profiles, plan types, and monthly charges |
+| [churn_labels.csv](https://drive.google.com/file/d/1dcsV8-PYyK8QGFrfg1O6qMN1Eop8EUfJ/view?usp=drive_link) | Subscriber churn status, date, and reason |
+| [usage_logs.csv](https://drive.google.com/file/d/1xy2O7oEPRRCyTnBTJYfqwYEdgnSmwlva/view?usp=sharing) | Monthly data, voice, SMS, and roaming usage |
 
-**Subscriber Type:** based on lifetime value (LTV) after tax. High Value is above the average LTV, Mid Value is between the median and the average, and Low Value is at or below the median.
+**Table Relationships:**
 
-## **Analysis**
+- `subscriber_id` is the primary key in the subscriber table and connects the other tables.
+- `billing` and `usage_logs` are connected using a composite key consisting of `subscriber_id` and `year_month`.
 
-### **Query 0: Subscriber Type**
-**SQL file:** [query_00_Subscribertype.sql](SqlScripts/query_00_Subscribertype.sql)
+---
 
-**Question:**
-What is the share of low, mid and high value subscribers in the total subscriber count?
-**graph** 
-![alt text](image-7.png)
+## Key Definitions
 
-![query0resulttable](imagestable/query_00_table.png)
+- **Good Payment:** A bill that is paid on time.
+- **Bad Payment:** A bill that is not paid on time. It includes paid late, failed, and unpaid bills.
+- **Escalated Ticket:** A support issue that cannot be resolved by the initial support employee and is passed to a higher-level employee.
+- **Extra Charges:** The combined amount of `data_overage_usd` and `intl_roaming_usd`. Non-zero extra charges are divided into Low, Mid, and High categories using the 33rd and 66th percentiles.
+- **Heavy User:** A subscriber whose average monthly data usage is at least twice the overall average data usage.
+- **Subscriber Type:** Based on lifetime value (LTV) after tax. High Value is above average LTV, Mid Value is between the median and average, and Low Value is at or below the median.
 
-**Finding:**
-Low Value Subscribers hold the largest share. Almost 1 in 2 subscribers is a Low Value Subscriber (50.00%), followed by High Value at 40.20% and Mid Value at 9.79%.
+---
 
-**Action:**
-The company should focus on increasing revenue from the low value subscribers, as they are the majority. One option is cheaper data and calling plans. The margin per customer would be lower, but with such a large customer base the total revenue and profit could still rise a lot. High value customers can handle higher data rates, but good service quality matters for them. Mid value customers can be targeted with mid range prices.
+# Analysis
 
-### **Query 1: Payment Status of the Bills**
-**SQL file:** [01_bad_payment_size.sql](SqlScripts/query_01_bad_payment_size.sql)
+## Query 0: Subscriber Type Analysis
 
-**Question:**
-How are the bills divided by payment status, and what is the share and money value of each category?
-**Visualization**
-![alt text](image-8.png)
+**SQL File:** [query_00_Subscribertype.sql](SqlScripts/query_00_Subscribertype.sql)
 
-![query1result table](imagestable/query_01_table.png)
+**Business Question:**
 
-**Finding:**
-Almost all of the bills are paid on time (85.85%), followed by paid late bills (9.38%), failed bills (2.96%) and unpaid bills (1.82%).
+What is the share of Low, Mid, and High Value subscribers in the total subscriber count?
 
-**Action:**
-The real revenue risk is in the unpaid and failed bills. Together they are only account for about 4.8% of the total bills, but their combined monetory value is about $11 M, which is a significant amount. To recover them, the company can restrict incoming calls, send message reminders regularly and so on. Paid late bills still bring the money with extra revenue so automatic reminders are enough for them but they also can't be ignored completely as late revenue may halt in capital required for infrastructure upgrade, loan repayment etc.
+**Visualization:**
 
-### **Query 2: Extra Charges and Bad Payment**
-**SQL file:** [02_extra_charges_vs_bad_payment.sql](SqlScripts/query_02_extra_charges_vs_bad_payment.sql)
+![Subscriber Type Analysis](image-7.png)
 
-**Question:**
-Do bills with extra charges (divided into low, mid and high) have a higher bad payment percentage compared to the  bills with no extra charge?
+**Query Result:**
 
-![alt text](image-2.png)
-
-Result:
-![query2 result](imagestable/query_02_table.png)
-**Finding:**
-The bad payment percentage is almost the same in every category which is  around 14%, whether the extra charge is low, mid or high. So the extra charges have no any relation with the bad payment rate.
-
-**Action:**
-The company should not target reminders only on the basis of customers with overage or roaming charges, since it would not help. The reason for bad payments has to be found somewhere else, like the payment history of the customer which is further discussed in query 3.
-
-### **Query 3: Previous Month Payment**
-
-**SQL file:** [03_previous_month_bad_payment.sql](SqlScripts/query_03_previous_month_bad_payment.sql)
-
-**Question:**
-Does a good or bad payment in the previous month affects the bad payment rate of the next bill?
-
-!![alt text](image-3.png)
-
-![query3 result](imagestable/query_03_table.png)
+![Query 0 Result](imagestable/query_00_table.png)
 
 **Finding:**
-After a good payment month, 13.55% of the bills are bad. After a bad payment month, 17.82% are bad. So a subscriber with a bad payment last month is almost about 1.3 times more likely to pay badly again.
 
-**Action:**
-Subscribers who had a bad payment in the previous month can be sent an alert message to pay on time, as they are more likely to pay badly. If a subscriber has bad payments in a row or very often, the company can think about applying extra fines or restric service access
+Low Value subscribers hold the largest share of the customer base, accounting for 50% of all subscribers. High Value customers account for 40.20%, while Mid Value customers represent only 9.79%.
 
-*Note: each subscriber's first bill is left out because it has no previous month.*
+**Recommendation:**
 
-### **Query 4: Bad Payment and Churn**
-**SQL file:** [04_bad_payment_vs_churn.sql](SqlScripts/query_04_bad_payment_vs_churn.sql)
+Since Low Value customers make up half of the subscriber base, the company can focus on increasing their revenue contribution through affordable data and calling packages.
 
-**Question:**
+High Value customers should be retained through good service quality, while Mid Value customers can be targeted with suitable mid-range plans.
+
+---
+
+## Query 1: Payment Status and Financial Exposure
+
+**SQL File:** [query_01_bad_payment_size.sql](SqlScripts/query_01_bad_payment_size.sql)
+
+**Business Question:**
+
+How are the bills divided by payment status, and what is the share and monetary value of each category?
+
+**Visualization:**
+
+![Payment Status Analysis](https://github.com/user-attachments/assets/3949be48-68ec-4073-b970-1ade0a8d959c)
+
+**Query Result:**
+
+![Query 1 Result](imagestable/query_01_table.png)
+
+**Finding:**
+
+Most bills are paid on time (85.85%). Paid Late accounts for 9.38%, Failed payments for 2.96%, and Unpaid bills for 1.82%.
+
+Although failed and unpaid bills represent only around 4.8% of total bills, their combined monetary value is approximately $11 million.
+
+**Recommendation:**
+
+The company should give more attention to failed and unpaid bills because they represent a significant amount of potential revenue that has not been collected.
+
+Regular payment reminders, follow-ups, and suitable recovery measures can help reduce this exposure.
+
+Paid Late bills also need attention because delayed collections can affect the company's cash flow and the money available for regular operations.
+
+---
+
+## Query 2: Extra Charges vs. Bad Payments
+
+**SQL File:** [query_02_extra_charges_vs_bad_payment.sql](SqlScripts/query_02_extra_charges_vs_bad_payment.sql)
+
+**Business Question:**
+
+Do bills with extra charges (Low, Mid, and High) have a higher bad payment percentage compared to bills without extra charges?
+
+**Visualization:**
+
+![Extra Charges vs Bad Payments](https://github.com/user-attachments/assets/f1127522-af7e-481c-b68f-45cfd8acadac)
+
+**Query Result:**
+
+![Query 2 Result](imagestable/query_02_table.png)
+
+**Finding:**
+
+The bad payment percentage remains around 14% across all categories, including customers with no extra charges and those with Low, Mid, or High extra charges.
+
+Based on this analysis, higher extra charges do not appear to have a meaningful relationship with bad payment rates.
+
+**Recommendation:**
+
+The company should not focus payment reminders only on customers with high roaming or data overage charges.
+
+Instead, payment history may be a more useful factor when identifying customers who are likely to pay late or fail to pay. This is further explored in the next analysis.
+
+---
+
+## Query 3: Previous Month Payment Behaviour
+
+**SQL File:** [query_03_previous_month_bad_payment.sql](SqlScripts/query_03_previous_month_bad_payment.sql)
+
+**Business Question:**
+
+Does a good or bad payment in the previous month affect the bad payment rate of the next bill?
+
+**Visualization:**
+
+![Previous Month Payment Analysis](https://github.com/user-attachments/assets/5621d4de-0892-4fc6-9b92-4448e96839c0)
+
+**Query Result:**
+
+![Query 3 Result](imagestable/query_03_table.png)
+
+**Finding:**
+
+Customers who had a good payment in the previous month had a bad payment rate of 13.55%.
+
+However, customers who had a bad payment in the previous month had a higher bad payment rate of 17.82%.
+
+This means customers with a previous bad payment were around 1.3 times more likely to have another bad payment.
+
+**Recommendation:**
+
+The company can use previous payment history to identify customers who may need additional attention.
+
+For example, customers who failed to pay on time in the previous month can receive payment reminders before their next due date.
+
+If a customer repeatedly makes bad payments, the company can review their payment history and consider suitable recovery measures.
+
+*Note: Each subscriber's first bill was excluded because there was no previous month available for comparison.*
+
+---
+
+## Query 4: Bad Payment vs. Customer Churn
+
+**SQL File:** [query_04_bad_payment_vs_churn.sql](SqlScripts/query_04_bad_payment_vs_churn.sql)
+
+**Business Question:**
+
 Do subscribers with at least one bad payment during the data period have a higher churn rate than subscribers who always paid on time?
 
-![alt text](image-4.png)
+**Visualization:**
 
-![query4 result](imagestable/query_04_table.png)
+![Bad Payment vs Churn](https://github.com/user-attachments/assets/d9647dc6-db0b-4032-8d72-9b46a73c5e8f)
 
-**Finding:**
-Subscribers with at least one bad payment have a churn rate about 1.2 times higher which is 24.52% compared to the subscribers who always paid on time which have around 20.08% churned rate.
+**Query Result:**
 
-**Action:**
-A bad payment alone does not mean the money cannot be recovered, but high churn is dangerous for a healthy company. So the company should study why churn is higher among subscribers with a bad payment. One possible reason is that the frequent automated reminder messages irritate customers, but this is not tested in this analysis.
-
-### **Query 5: Escalated Tickets and Churn**
-**SQL file:** [05_escalated_ticket_vs_churn.sql](SqlScripts/query_05_escalated_ticket_vs_churn.sql)
-
-**Question:**
-Do subscribers with at least one escalated ticket have a higher churn rate than subscribers with no escalated ticket?
-(Note: only subscribers who contacted the support team are taken into account.)
-
-![alt text](image-5.png)
- 
-![query5 result](imagestable/query_05_table.png)
-**Finding:**
-Subscribers with at least one escalated ticket have a churn rate about 1.6 times higher which is 42.57% compared to the  subscribers who never had an escalated ticket which is 25.69%. This is the strongest churn link in the entire analysis.
-
-**Action:**
-The high churn of these subscribers may be because the issue was not solved properly by the higher level support, or because solving it took too long. The company should investigate this in more detail, for example with the resolution time and satisfaction columns, and give priority follow up to escalated customers.
-
-### **Query 6: Heavy Users by Plan Type**
-**SQL file:** [06_heavy_users_by_plan.sql](SqlScripts/query_06_heavy_users_by_plan.sql)
-
-**Question:**
-Does the plan type affect the percentage of heavy users?
-
-![alt text](image-6.png)
-![query6 result](imagestable/query_06_table.png)
+![Query 4 Result](imagestable/query_04_table.png)
 
 **Finding:**
-The plan type clearly affects the heavy user percentage. Business has the most heavy users (37.62%), followed by Postpaid Premium (30.92%) and Postpaid Standard (12.92%). Postpaid Basic (0.0024%) and Prepaid (0%) have almost zero heavy users. So the heavy users are mostly on the expensive plans.
 
-**Action:**
-Basic and Prepaid users rarely use heavy data, so data upgrade offers should not go to them. The Standard plan has about 19,000 heavy users, so they are the best group for an upgrade offer to Premium. For the low usage plans, an affordable data rate can encourage users to use more data, and even with a low margin the net revenue can grow.
+Subscribers with at least one bad payment had a churn rate of 24.52%, compared to 20.08% among subscribers who always paid on time.
 
-*Note: my first version used each plan's own average as the cutoff, which forced every plan to about 15% heavy users and hid the real difference. Using one cutoff for all plans fixed it.*
+This indicates that customers with a history of bad payments had a higher churn rate, approximately 1.2 times that of customers who always paid on time.
 
-## **Summary**
+**Recommendation:**
 
-| # | Question | Result | Action |
-|---|---|---|---|
-| 0 | Subscriber type share | 50% Low, 40.2% High, 9.8% Mid | Grow revenue from Low Value users |
-| 1 | Payment status | 14.15% bad, $11 M Failed + Unpaid | Focus recovery on Failed and Unpaid |
-| 2 | Extra charges | About 14% in every band | Don't target reminders by charges |
-| 3 | Previous month | 17.82% vs 13.55% | Alert after the first bad payment |
-| 4 | Bad payment and churn | 24.52% vs 20.08% | Study why bad payers churn |
-| 5 | Escalated ticket and churn | 42.57% vs 25.69% | Priority follow up on escalations |
-| 6 | Heavy users by plan | Business 37.62%, Premium 30.92% | Upgrade offer to Standard heavy users |
+The company should investigate why customers with bad payment histories are more likely to leave.
 
-## **Limitation**
+One possible reason could be frequent payment reminders or other customer service issues, although this analysis does not establish the actual cause.
 
-- The dataset covers a short interval (2025-07 to 2026-05) and the month 2026-02 is missing. So it cannot be used for detailed analysis like revenue or churn rate per cohort year.
-- The results show a link, not a cause. For example, a subscriber may pay badly or escalate a ticket after already deciding to leave.
-- The data is artificial, so the insights may not represent the true characteristics of a real company.
+The company can further examine customer payment history and service interactions to understand this relationship.
 
-## **Next Steps**
+---
 
-- Build a churn risk score using bad payments, escalated tickets and usage drop
-- Check if the usage drops before a subscriber churns
-- Build a Power BI dashboard
+## Query 5: Escalated Support Tickets vs. Customer Churn
 
-## **Repository Structure**
+**SQL File:** [query_05_escalated_ticket_vs_churn.sql](SqlScripts/query_05_escalated_ticket_vs_churn.sql)
 
-```
+**Business Question:**
+
+Do subscribers with at least one escalated support ticket have a higher churn rate than subscribers without escalated tickets?
+
+*Note: This analysis only includes subscribers who contacted the support team.*
+
+**Visualization:**
+
+![Escalated Tickets vs Churn](https://github.com/user-attachments/assets/2fb27e78-3033-4788-b169-1a8860c97563)
+
+**Query Result:**
+
+![Query 5 Result](imagestable/query_05_table.png)
+
+**Finding:**
+
+Subscribers with at least one escalated support ticket had a churn rate of 42.57%, compared to 25.69% among subscribers without escalated tickets.
+
+This is approximately 1.6 times higher and represents the strongest churn relationship identified in this analysis.
+
+**Recommendation:**
+
+The company should pay closer attention to customers whose support issues are escalated.
+
+Possible reasons include unresolved problems or delays in resolving customer complaints.
+
+The company can investigate resolution time, issue type, and customer satisfaction to understand why these customers are leaving.
+
+Priority follow-ups for escalated cases may also help improve customer retention.
+
+---
+
+## Query 6: Heavy Users by Plan Type
+
+**SQL File:** [query_06_heavy_users_by_plan.sql](SqlScripts/query_06_heavy_users_by_plan.sql)
+
+**Business Question:**
+
+Does the subscription plan type affect the percentage of heavy data users?
+
+**Visualization:**
+
+![Heavy Users by Plan Type](https://github.com/user-attachments/assets/24e08cd5-183a-486b-a581-873e5c387c7b)
+
+**Query Result:**
+
+![Query 6 Result](imagestable/query_06_table.png)
+
+**Finding:**
+
+The percentage of heavy users varies significantly across subscription plans.
+
+Business has the highest heavy user percentage at 37.62%, followed by Postpaid Premium at 30.92% and Postpaid Standard at 12.92%.
+
+Postpaid Basic has almost no heavy users (0.0024%), while Prepaid has 0%.
+
+This shows that heavy data users are mostly concentrated in higher-priced subscription plans.
+
+**Recommendation:**
+
+Postpaid Standard has around 19,389 heavy users, making this group a potential target for Premium plan upgrade offers.
+
+The company can also review data usage patterns in Basic and Prepaid plans before offering upgrades, rather than targeting all customers with the same promotions.
+
+*Note: In my first version, I calculated the heavy user threshold separately for each plan. This resulted in nearly the same percentage of heavy users across plans and did not show the actual differences. Using one common average data usage threshold across all plans provided a more meaningful comparison.*
+
+---
+
+## Overall Summary
+
+| Analysis | Main Result | Business Recommendation |
+|---|---|---|
+| Subscriber Type | 50% Low Value, 40.20% High Value, 9.79% Mid Value | Focus on increasing revenue from Low Value customers |
+| Payment Status | 14.15% bad payments; approximately $11M in Failed and Unpaid bills | Focus on recovering unpaid and failed bills |
+| Extra Charges | Around 14% bad payment rate across all categories | Use payment history instead of extra charges to identify payment risks |
+| Previous Month Payment | 17.82% vs. 13.55% bad payment rate | Follow up with customers who previously paid badly |
+| Bad Payment vs. Churn | 24.52% vs. 20.08% churn rate | Investigate the relationship between payment problems and churn |
+| Escalated Tickets vs. Churn | 42.57% vs. 25.69% churn rate | Give priority to customers with escalated support issues |
+| Heavy Users by Plan | Business 37.62%, Premium 30.92% | Target Standard heavy users for potential plan upgrades |
+
+---
+
+## Project Limitations
+
+- The dataset covers July 2025 to May 2026, but February 2026 is missing. This limits some time-based comparisons.
+- The findings show relationships between different factors, not necessarily cause-and-effect relationships.
+- For example, customers with escalated support tickets have higher churn, but this does not prove that ticket escalation directly causes customers to leave.
+- The dataset is artificial, so the findings may not fully represent the behaviour of customers in a real telecom company.
+
+## Next Steps
+
+- Develop a customer churn risk score using payment history, escalated tickets, and changes in usage.
+- Investigate whether customer usage drops before they leave the company.
+- Expand the Power BI visualizations into a more complete interactive dashboard.
+
+---
+
+## Repository Structure
+
+```text
 Telecom-Billing-Churn-Analysis/
+│
 ├── README.md
+│
 ├── DDL&dataload/
+│
 └── SqlScripts/
     ├── query_00_Subscribertype.sql
     ├── query_01_bad_payment_size.sql
@@ -199,6 +338,12 @@ Telecom-Billing-Churn-Analysis/
     └── query_06_heavy_users_by_plan.sql
 ```
 
-## **Author**
-**AmitKarki** | [LinkedIn](https://www.linkedin.com/in/amit-karki-2447063bb
-)| [Email Me](https://mail.google.com/mail/?view=cm&fs=1&to=your.iiswiikar@gmail.com&su=Hello)
+---
+
+## Author
+
+**Amit Karki**
+
+- [LinkedIn](https://www.linkedin.com/in/amit-karki-2447063bb/)
+- [GitHub](https://github.com/Amit-Karki)
+- [Email](mailto:amitkarki113@gmail.com)
